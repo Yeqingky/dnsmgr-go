@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"sort"
@@ -92,7 +93,7 @@ func aliyunPercentEncode(value string) string {
 	return encoded
 }
 
-func aliyunSign(values url.Values, secret string) string {
+func aliyunSign(values url.Values, secret, method string) string {
 	keys := make([]string, 0, len(values))
 	for key := range values {
 		if key == "Signature" {
@@ -111,7 +112,7 @@ func aliyunSign(values url.Values, secret string) string {
 		canonical.WriteByte('=')
 		canonical.WriteString(aliyunPercentEncode(values.Get(key)))
 	}
-	stringToSign := "POST&%2F&" + aliyunPercentEncode(canonical.String())
+	stringToSign := method + "&%2F&" + aliyunPercentEncode(canonical.String())
 
 	mac := hmac.New(sha1.New, []byte(secret+"&"))
 	mac.Write([]byte(stringToSign))
@@ -126,7 +127,8 @@ func randomNonce() string {
 	return hex.EncodeToString(buf)
 }
 
-func (a *aliyun) request(ctx context.Context, action string, params url.Values) (map[string]any, error) {
+func aliyunRequest(ctx context.Context, client *http.Client, baseURL, version,
+	accessKeyID, accessKeySecret, method, action string, params url.Values) (map[string]any, error) {
 	values := url.Values{}
 	for key, items := range params {
 		for _, item := range items {
@@ -135,20 +137,29 @@ func (a *aliyun) request(ctx context.Context, action string, params url.Values) 
 	}
 	values.Set("Action", action)
 	values.Set("Format", "JSON")
-	values.Set("Version", "2015-01-09")
-	values.Set("AccessKeyId", a.accessKeyID)
+	values.Set("Version", version)
+	values.Set("AccessKeyId", accessKeyID)
 	values.Set("SignatureMethod", "HMAC-SHA1")
 	values.Set("Timestamp", time.Now().UTC().Format("2006-01-02T15:04:05Z"))
 	values.Set("SignatureVersion", "1.0")
 	values.Set("SignatureNonce", randomNonce())
-	values.Set("Signature", aliyunSign(values, a.accessKeySecret))
+	values.Set("Signature", aliyunSign(values, accessKeySecret, method))
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.baseURL+"/", strings.NewReader(values.Encode()))
+	target := baseURL + "/"
+	var body io.Reader
+	if method == http.MethodGet {
+		target += "?" + values.Encode()
+	} else {
+		body = strings.NewReader(values.Encode())
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	resp, err := a.client.Do(req)
+	if method != http.MethodGet {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -166,6 +177,11 @@ func (a *aliyun) request(ctx context.Context, action string, params url.Values) 
 		return nil, fmt.Errorf("aliyun: %s", message)
 	}
 	return payload, nil
+}
+
+func (a *aliyun) request(ctx context.Context, action string, params url.Values) (map[string]any, error) {
+	return aliyunRequest(ctx, a.client, a.baseURL, "2015-01-09",
+		a.accessKeyID, a.accessKeySecret, http.MethodPost, action, params)
 }
 
 func (a *aliyun) ListDomains(ctx context.Context) ([]RemoteDomain, error) {

@@ -14,7 +14,7 @@ func TestAliyunSignatureAndLists(t *testing.T) {
 			t.Fatal(err)
 		}
 		signature := r.PostForm.Get("Signature")
-		expected := aliyunSign(r.PostForm, "secret")
+		expected := aliyunSign(r.PostForm, "secret", http.MethodPost)
 		if signature != expected {
 			t.Errorf("signature = %q, want %q", signature, expected)
 		}

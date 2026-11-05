@@ -88,6 +88,7 @@ func NewRegistry() *Registry {
 	registry.register(qingcloudMeta(), newQingCloud)
 	registry.register(westMeta(), newWest)
 	registry.register(btMeta(), newBT)
+	registry.register(dnslaMeta(), newDNSLA)
 	return registry
 }
 

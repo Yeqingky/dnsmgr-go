@@ -7,7 +7,8 @@
 - 初始化 Go 后端与 React 前端项目结构。
 - 实现 PostgreSQL 迁移、会话认证、API Key 认证与登录限流。
 - 实现多用户管理、角色控制和按域名/子域名分配解析权限。
-- 实现 DNS 平台账号管理, 支持 Cloudflare 域名与解析记录增删改查。
+- 实现 DNS 平台账号管理, 支持 Cloudflare、阿里云 DNS、阿里云 ESA、DNSPod、腾讯云 EdgeOne、华为云 DNS、百度云 DNS、火山引擎 DNS、京东云 DNS、青云 DNS、西部数码、宝塔域名、DNSLA、Spaceship、NameSilo、HE.net、AWS Route 53、PowerDNS、Technitium、dynv6、彩虹聚合 DNS、GoEdge 共 22 个平台。
+- 每个平台驱动提供独立单元测试, 覆盖认证签名、列表解析与写入请求。
 - 实现操作日志、仪表盘统计与系统设置。
 - 前端实现侧边栏布局、深色模式、响应式抽屉和全部核心管理页面。
 - 提供 `docker-compose.yml`、`docker-compose-dev.yml` 与 GHCR 发布工作流。

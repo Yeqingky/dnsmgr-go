@@ -54,10 +54,41 @@ docker compose -f docker-compose-dev.yml up -d --build
 
 ## DNS 平台扩展
 
-1. 在 `internal/dnsprovider` 实现 `Provider` 接口。
+1. 每个平台一个文件: `internal/dnsprovider/<type>.go`, 同时提供 `Meta`、构造函数和 `Provider` 实现。
 2. 在 `NewRegistry` 中注册 `Meta` 与构造函数。
 3. `Meta.Fields` 同时驱动账号表单和配置字段过滤, 密钥字段标记 `Secret: true`。
 4. 账号配置在接口响应中必须脱敏, 更新时空值表示保留原值。
+5. `Record.Name` 统一使用完整记录名, 平台返回相对名时必须转换; 写入时再转换回平台要求的格式。
+6. `Record.ID` 对没有服务端 ID 的平台使用可逆编码, 编码内容必须包含更新和删除所需的全部信息。
+7. 列表接口内部完成全部分页, 不把分页参数暴露给前端。
+8. 每个驱动至少提供一个 `httptest` 单元测试, 覆盖列表、写入请求格式和签名/认证。
+
+已实现平台:
+
+| type | 平台 | 文件 |
+| --- | --- | --- |
+| `cloudflare` | Cloudflare | `cloudflare.go` |
+| `aliyun` | 阿里云 DNS | `aliyun.go` |
+| `aliyunesa` | 阿里云 ESA | `aliyunesa.go` |
+| `dnspod` | DNSPod | `dnspod.go` |
+| `tencenteo` | 腾讯云 EdgeOne | `tencenteo.go` |
+| `huawei` | 华为云 DNS | `huawei.go` |
+| `baidu` | 百度云 DNS | `baidu.go` |
+| `huoshan` | 火山引擎 DNS | `huoshan.go` |
+| `jdcloud` | 京东云 DNS | `jdcloud.go` |
+| `qingcloud` | 青云 DNS | `qingcloud.go` |
+| `west` | 西部数码 | `west.go` |
+| `bt` | 宝塔域名 | `bt.go` |
+| `dnsla` | DNSLA | `dnsla.go` |
+| `spaceship` | Spaceship | `spaceship.go` |
+| `namesilo` | NameSilo | `namesilo.go` |
+| `henet` | HE.net DNS | `henet.go` |
+| `aws` | AWS Route 53 | `aws.go` |
+| `powerdns` | PowerDNS | `powerdns.go` |
+| `technitium` | Technitium DNS | `technitium.go` |
+| `dynv6` | dynv6 | `dynv6.go` |
+| `dnsmgr` | 彩虹聚合 DNS | `dnsmgr.go` |
+| `goedge` | GoEdge | `goedge.go` |
 
 ## 前端约定
 

@@ -89,6 +89,7 @@ func NewRegistry() *Registry {
 	registry.register(westMeta(), newWest)
 	registry.register(btMeta(), newBT)
 	registry.register(dnslaMeta(), newDNSLA)
+	registry.register(spaceshipMeta(), newSpaceship)
 	return registry
 }
 

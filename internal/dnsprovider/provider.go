@@ -85,6 +85,7 @@ func NewRegistry() *Registry {
 	registry.register(baiduMeta(), newBaidu)
 	registry.register(huoshanMeta(), newHuoshan)
 	registry.register(jdcloudMeta(), newJDCloud)
+	registry.register(qingcloudMeta(), newQingCloud)
 	return registry
 }
 

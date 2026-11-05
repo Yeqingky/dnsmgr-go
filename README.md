@@ -23,13 +23,13 @@
 docker compose up -d
 ```
 
-访问 `http://127.0.0.1:8081`。首次启动会创建管理员 `admin`, 初始密码输出在容器日志中:
+访问 `http://127.0.0.1:8081`。首次启动不会自动创建账号, 容器日志会输出初始化 Token:
 
 ```sh
-docker logs dnsmgr 2>&1 | grep "initial admin"
+docker logs dnsmgr 2>&1 | grep "initial setup"
 ```
 
-登录后请在个人设置中修改密码。
+在登录页输入该 Token, 设置管理员用户名和密码即可完成初始化。Token 在管理员创建后失效, 服务重启时若仍无管理员会重新生成。
 
 `postgres_data` 由 PostgreSQL 容器写入, 需要提前创建并设置权限:
 
@@ -52,8 +52,6 @@ docker compose -f docker-compose-dev.yml up -d --build
 | --- | --- | --- | --- |
 | `DNSMGR_DATABASE_URL` | 是 | 无 | PostgreSQL 连接地址 |
 | `DNSMGR_ADDR` | 否 | `:8080` | 监听地址 |
-| `DNSMGR_ADMIN_USER` | 否 | `admin` | 首次启动创建的管理员用户名 |
-| `DNSMGR_ADMIN_PASSWORD` | 否 | 随机生成 | 首次启动创建的管理员密码, 未设置时打印到日志 |
 
 本地开发:
 

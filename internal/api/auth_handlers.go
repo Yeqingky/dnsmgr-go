@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/subtle"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -19,6 +20,85 @@ func (s *Server) publicConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"site_name": s.settings.Get(settings.SiteName),
 	})
+}
+
+func (s *Server) setupStatus(w http.ResponseWriter, r *http.Request) {
+	admins, err := s.store.CountAdmins(r.Context())
+	if err != nil {
+		storeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"required": admins == 0})
+}
+
+func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
+	ip := auth.ClientIP(r)
+	if !s.limiter.allow(ip) {
+		writeError(w, http.StatusTooManyRequests, "尝试过于频繁，请稍后再试")
+		return
+	}
+
+	var request struct {
+		Token    string `json:"token"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if !decodeJSON(w, r, &request) {
+		return
+	}
+	request.Username = strings.TrimSpace(request.Username)
+
+	s.setupMu.Lock()
+	defer s.setupMu.Unlock()
+
+	if s.setupToken == "" ||
+		subtle.ConstantTimeCompare([]byte(request.Token), []byte(s.setupToken)) != 1 {
+		s.limiter.fail(ip)
+		writeError(w, http.StatusForbidden, "初始化 Token 错误")
+		return
+	}
+	admins, err := s.store.CountAdmins(r.Context())
+	if err != nil {
+		storeError(w, err)
+		return
+	}
+	if admins > 0 {
+		s.setupToken = ""
+		writeError(w, http.StatusConflict, "系统已完成初始化")
+		return
+	}
+	if !usernamePattern.MatchString(request.Username) {
+		writeError(w, http.StatusBadRequest, "用户名需为 3-32 位字母、数字、下划线、点或连字符")
+		return
+	}
+	if utf8.RuneCountInString(request.Password) < 8 {
+		writeError(w, http.StatusBadRequest, "密码至少需要 8 个字符")
+		return
+	}
+
+	hash, err := auth.HashPassword(request.Password)
+	if err != nil {
+		storeError(w, err)
+		return
+	}
+	user, err := s.store.CreateUser(r.Context(), request.Username, hash, store.RoleAdmin)
+	if err != nil {
+		if isUniqueViolation(err) {
+			writeError(w, http.StatusBadRequest, "用户名已存在")
+			return
+		}
+		storeError(w, err)
+		return
+	}
+	s.setupToken = ""
+	s.limiter.reset(ip)
+	if err := s.sessions.Login(r.Context(), w, r, user); err != nil {
+		storeError(w, err)
+		return
+	}
+	_ = s.store.TouchLogin(r.Context(), user.ID)
+	s.store.AddLog(r.Context(), user, "auth.setup", "", user.Username, ip)
+	writeJSON(w, http.StatusOK, currentUser{User: user})
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {

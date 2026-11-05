@@ -19,22 +19,25 @@ import (
 
 // Server wires the HTTP API to the store and DNS providers.
 type Server struct {
-	store     *store.Store
-	sessions  *auth.Manager
-	providers *dnsprovider.Registry
-	static    http.Handler
-	limiter   *loginLimiter
-	settings  *settings.Settings
-	handler   http.Handler
+	store      *store.Store
+	sessions   *auth.Manager
+	providers  *dnsprovider.Registry
+	static     http.Handler
+	limiter    *loginLimiter
+	settings   *settings.Settings
+	handler    http.Handler
+	setupMu    sync.Mutex
+	setupToken string
 }
 
-func New(st *store.Store, sets *settings.Settings, static http.Handler) *Server {
+func New(st *store.Store, sets *settings.Settings, static http.Handler, setupToken string) *Server {
 	s := &Server{
-		store:     st,
-		providers: dnsprovider.NewRegistry(),
-		static:    static,
-		limiter:   newLoginLimiter(10, 5*time.Minute),
-		settings:  sets,
+		store:      st,
+		providers:  dnsprovider.NewRegistry(),
+		static:     static,
+		limiter:    newLoginLimiter(10, 5*time.Minute),
+		settings:   sets,
+		setupToken: setupToken,
 	}
 	s.sessions = &auth.Manager{
 		Store:  st,
@@ -57,6 +60,8 @@ func (s *Server) routes() http.Handler {
 	})
 
 	mux.HandleFunc("GET /api/config", s.publicConfig)
+	mux.HandleFunc("GET /api/auth/setup", s.setupStatus)
+	mux.HandleFunc("POST /api/auth/setup", s.setup)
 	mux.HandleFunc("POST /api/auth/login", s.login)
 	mux.HandleFunc("POST /api/auth/logout", s.logout)
 	mux.HandleFunc("GET /api/auth/me", s.authed(s.me))

@@ -49,11 +49,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	bootstrapAdmin(ctx, st, cfg)
+	setupToken, err := initialSetupToken(ctx, st)
+	if err != nil {
+		return err
+	}
 
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           api.New(st, sets, webui.Handler()),
+		Handler:           api.New(st, sets, webui.Handler(), setupToken),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
@@ -78,30 +81,19 @@ func run() error {
 	}
 }
 
-func bootstrapAdmin(ctx context.Context, st *store.Store, cfg *config.Config) {
-	count, err := st.CountUsers(ctx)
+func initialSetupToken(ctx context.Context, st *store.Store) (string, error) {
+	admins, err := st.CountAdmins(ctx)
 	if err != nil {
-		slog.Error("failed to count users", "error", err)
-		return
+		return "", err
 	}
-	if count > 0 {
-		return
+	if admins > 0 {
+		return "", nil
 	}
 
-	hash, err := auth.HashPassword(cfg.AdminPassword)
+	token, err := auth.NewToken()
 	if err != nil {
-		slog.Error("failed to hash bootstrap password", "error", err)
-		return
+		return "", err
 	}
-	user, err := st.CreateUser(ctx, cfg.AdminUser, hash, store.RoleAdmin)
-	if err != nil {
-		slog.Error("failed to create bootstrap admin", "error", err)
-		return
-	}
-	if cfg.GeneratedPassword {
-		slog.Warn("initial admin created, change this password after login",
-			"username", user.Username, "password", cfg.AdminPassword)
-	} else {
-		slog.Info("initial admin created", "username", user.Username)
-	}
+	slog.Warn("initial setup required, create the admin account in the web UI", "token", token)
+	return token, nil
 }

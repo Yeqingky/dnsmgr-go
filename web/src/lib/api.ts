@@ -150,6 +150,12 @@ export interface ListParams {
 export const api = {
   config: () => request<{ site_name: string }>('/config'),
 
+  setupStatus: () => request<{ required: boolean }>('/auth/setup'),
+  setup: (token: string, username: string, password: string) =>
+    request<CurrentUser>('/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({ token, username, password }),
+    }),
   login: (username: string, password: string) =>
     request<CurrentUser>('/auth/login', {
       method: 'POST',

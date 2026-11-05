@@ -6,7 +6,7 @@ dnsmgr-go 是 netcccyun/dnsmgr 的 Go 重写版本。后端使用 Go 标准库 H
 
 ## 目录结构
 
-- `cmd/dnsmgr/`: 程序入口、优雅关闭、初始管理员创建。
+- `cmd/dnsmgr/`: 程序入口、优雅关闭、初始化 Token 生成与输出。
 - `internal/api/`: HTTP 路由、中间件、处理器。
 - `internal/auth/`: 密码哈希、会话、API Key 认证。
 - `internal/config/`: 启动参数。
@@ -43,7 +43,8 @@ docker compose -f docker-compose-dev.yml up -d --build
 
 - 路由使用 Go 1.22 以上的 `http.ServeMux` 方法模式, 不使用第三方框架。
 - 所有 API 位于 `/api`, 未匹配路径返回 JSON 错误。
-- 业务配置存储在 `settings` 表, 通过 `internal/settings` 读取。仅数据库连接、监听地址和首次启动管理员属于环境变量。
+- 业务配置存储在 `settings` 表, 通过 `internal/settings` 读取。仅数据库连接和监听地址属于环境变量。
+- 不通过环境变量创建账号。无管理员时启动日志输出初始化 Token, 前端调用 `/api/auth/setup` 创建首个管理员, 创建成功后 Token 立即失效。
 - 认证同时支持会话 Cookie 与 `X-API-Key` 请求头。
 - 管理员角色为 `0`, 普通用户为 `1`。普通用户只能访问 `permissions` 表中授权的域名和子域名。
 - 解析记录实时调用平台 API, 不存本地表。任何记录写操作都必须校验记录名属于域名, 普通用户还必须校验在授权子域范围内。

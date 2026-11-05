@@ -82,6 +82,7 @@ func NewRegistry() *Registry {
 	registry.register(dnspodMeta(), newDNSPod)
 	registry.register(tencentEOMeta(), newTencentEO)
 	registry.register(huaweiMeta(), newHuawei)
+	registry.register(baiduMeta(), newBaidu)
 	return registry
 }
 

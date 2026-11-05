@@ -80,6 +80,7 @@ func NewRegistry() *Registry {
 	registry.register(aliyunMeta(), newAliyun)
 	registry.register(aliyunesaMeta(), newAliyunESA)
 	registry.register(dnspodMeta(), newDNSPod)
+	registry.register(tencentEOMeta(), newTencentEO)
 	return registry
 }
 

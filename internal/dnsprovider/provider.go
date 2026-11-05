@@ -74,6 +74,7 @@ func NewRegistry() *Registry {
 	registry.register(cloudflareMeta(), newCloudflare)
 	registry.register(powerDNSMeta(), newPowerDNS)
 	registry.register(technitiumMeta(), newTechnitium)
+	registry.register(dynv6Meta(), newDynv6)
 	return registry
 }
 

@@ -30,7 +30,7 @@ func technitiumServer(t *testing.T, onForm func(path string, form map[string][]s
 						},
 						{
 							"name": "example.com", "type": "MX", "ttl": 600,
-							"rData":   map[string]any{"exchange": "mail.example.com", "preference": 10},
+							"rData":    map[string]any{"exchange": "mail.example.com", "preference": 10},
 							"comments": "primary",
 						},
 						{

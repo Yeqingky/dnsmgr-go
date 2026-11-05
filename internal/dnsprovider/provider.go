@@ -76,6 +76,7 @@ func NewRegistry() *Registry {
 	registry.register(technitiumMeta(), newTechnitium)
 	registry.register(dynv6Meta(), newDynv6)
 	registry.register(dnsmgrMeta(), newDNSMgr)
+	registry.register(goedgeMeta(), newGoEdge)
 	return registry
 }
 

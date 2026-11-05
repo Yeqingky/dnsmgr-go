@@ -101,6 +101,7 @@ docker compose -f docker-compose-dev.yml up -d --build
 - 数据请求使用 TanStack Query, 写操作后使相关 query key 失效。
 - 页面组件使用命名导出, 除仪表盘与登录页外按路由懒加载。
 - 布局为左侧固定侧边栏与右侧内容区, 移动端折叠为抽屉。
+- 主题支持跟随系统、暗色、亮色三种模式, 选择结果存储在 localStorage 的 `dnsmgr-theme`。
 - 系统设置使用顶部标签页分组, 基础设置与用户会话各自独立保存。
 - 权限控制同时依赖后端校验与前端根据角色隐藏入口。
 - 会计操作等共享文案放在 `web/src/lib` 下的常量中。

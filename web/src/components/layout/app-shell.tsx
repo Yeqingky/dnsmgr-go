@@ -6,7 +6,9 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Monitor,
   Moon,
+  Palette,
   ScrollText,
   Settings,
   Sun,
@@ -35,18 +37,40 @@ function useSiteName() {
   return data?.site_name ?? 'DNSMgr'
 }
 
-function ThemeButton() {
-  const { theme, setTheme } = useTheme()
+function ThemeSwitch() {
+  const { mode, setMode } = useTheme()
+  const options = [
+    { value: 'system', label: '跟随系统', icon: Monitor },
+    { value: 'dark', label: '暗色', icon: Moon },
+    { value: 'light', label: '亮色', icon: Sun },
+  ] as const
+
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="text-muted-foreground"
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-    >
-      {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-      {theme === 'dark' ? '浅色模式' : '深色模式'}
-    </Button>
+    <div className="flex flex-1 items-center justify-between gap-2">
+      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Palette className="size-4" />
+        <span>外观</span>
+      </span>
+      <div role="group" aria-label="外观" className="flex items-center gap-0.5 rounded-full bg-muted p-0.5">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-label={option.label}
+            aria-pressed={mode === option.value}
+            onClick={() => setMode(option.value)}
+            className={cn(
+              'flex size-7 items-center justify-center rounded-full transition-colors',
+              mode === option.value
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <option.icon className="size-4" />
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -121,7 +145,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </button>
         </Button>
         <div className="flex items-center justify-between gap-1">
-          <ThemeButton />
+          <ThemeSwitch />
           <Button
             variant="ghost"
             size="icon"

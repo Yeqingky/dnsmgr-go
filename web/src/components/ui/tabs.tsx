@@ -33,8 +33,11 @@ function TabsList({
 
 function TabsTrigger({
   className,
+  onPointerUp,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+  // Radix focuses the trigger programmatically when a mouse selects it, so
+  // the focus-visible ring would otherwise remain until focus moves.
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -42,6 +45,10 @@ function TabsTrigger({
         "inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
+      onPointerUp={(event) => {
+        onPointerUp?.(event)
+        event.currentTarget.blur()
+      }}
       {...props}
     />
   )

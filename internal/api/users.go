@@ -76,7 +76,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, user store.U
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "user.create", "", created.Username, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "user.create", "", created.Username, s.clientIP(r))
 	writeJSON(w, http.StatusCreated, created)
 }
 
@@ -128,7 +128,7 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, user store.U
 	if request.Status == 0 {
 		_ = s.store.DeleteUserSessions(r.Context(), id)
 	}
-	s.store.AddLog(r.Context(), user, "user.update", "", target.Username, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "user.update", "", target.Username, s.clientIP(r))
 
 	updated, err := s.store.GetUser(r.Context(), id)
 	if err != nil {
@@ -168,7 +168,7 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request, user store.U
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "user.delete", "", target.Username, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "user.delete", "", target.Username, s.clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -192,7 +192,7 @@ func (s *Server) rotateAPIKey(w http.ResponseWriter, r *http.Request, user store
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "user.apikey", "", target.Username, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "user.apikey", "", target.Username, s.clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]string{"api_key": token})
 }
 
@@ -268,7 +268,7 @@ func (s *Server) setPermissions(w http.ResponseWriter, r *http.Request, user sto
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "user.permissions", "", target.Username, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "user.permissions", "", target.Username, s.clientIP(r))
 
 	updated, err := s.store.ListPermissions(r.Context(), id)
 	if err != nil {

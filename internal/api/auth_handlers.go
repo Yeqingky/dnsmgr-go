@@ -32,7 +32,7 @@ func (s *Server) setupStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
-	ip := auth.ClientIP(r)
+	ip := s.clientIP(r)
 	if !s.limiter.allow(ip) {
 		writeError(w, http.StatusTooManyRequests, "尝试过于频繁，请稍后再试")
 		return
@@ -102,7 +102,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	ip := auth.ClientIP(r)
+	ip := s.clientIP(r)
 	if !s.limiter.allow(ip) {
 		writeError(w, http.StatusTooManyRequests, "登录尝试过于频繁，请稍后再试")
 		return
@@ -146,7 +146,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	if user, err := s.sessions.User(r.Context(), r); err == nil {
-		s.store.AddLog(r.Context(), user, "auth.logout", "", "", auth.ClientIP(r))
+		s.store.AddLog(r.Context(), user, "auth.logout", "", "", s.clientIP(r))
 	}
 	s.sessions.Logout(r.Context(), w, r)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -194,7 +194,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, user sto
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "auth.password", "", "", auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "auth.password", "", "", s.clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -208,6 +208,6 @@ func (s *Server) rotateOwnAPIKey(w http.ResponseWriter, r *http.Request, user st
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "auth.apikey", "", "", auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "auth.apikey", "", "", s.clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]string{"api_key": token})
 }

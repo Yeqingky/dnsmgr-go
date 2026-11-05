@@ -5,7 +5,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Yeqingky/dnsmgr-go/internal/auth"
 	"github.com/Yeqingky/dnsmgr-go/internal/dnsprovider"
 	"github.com/Yeqingky/dnsmgr-go/internal/store"
 )
@@ -106,7 +105,7 @@ func (s *Server) createAccount(w http.ResponseWriter, r *http.Request, user stor
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "account.create", "", request.Name, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "account.create", "", request.Name, s.clientIP(r))
 	writeJSON(w, http.StatusCreated, s.sanitizeAccount(account))
 }
 
@@ -159,7 +158,7 @@ func (s *Server) updateAccount(w http.ResponseWriter, r *http.Request, user stor
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "account.update", "", request.Name, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "account.update", "", request.Name, s.clientIP(r))
 	writeJSON(w, http.StatusOK, s.sanitizeAccount(account))
 }
 
@@ -178,7 +177,7 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request, user stor
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "account.delete", "", account.Name, auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "account.delete", "", account.Name, s.clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

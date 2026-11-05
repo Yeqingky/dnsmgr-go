@@ -9,6 +9,7 @@ dnsmgr-go 是 netcccyun/dnsmgr 的 Go 重写版本。后端使用 Go 标准库 H
 - `cmd/dnsmgr/`: 程序入口、优雅关闭、初始化 Token 生成与输出。
 - `internal/api/`: HTTP 路由、中间件、处理器。
 - `internal/auth/`: 密码哈希、会话、API Key 认证。
+- `internal/clientip/`: 客户端 IP 请求头解析与候选来源枚举。
 - `internal/config/`: 启动参数。
 - `internal/db/`: 连接池与迁移执行器。
 - `internal/db/migrations/`: 按文件名顺序执行的 SQL 迁移。
@@ -46,6 +47,7 @@ docker compose -f docker-compose-dev.yml up -d --build
 - 业务配置存储在 `settings` 表, 通过 `internal/settings` 读取。仅数据库连接和监听地址属于环境变量。
 - 不通过环境变量创建账号。无管理员时启动日志输出初始化 Token, 前端调用 `/api/auth/setup` 创建首个管理员, 创建成功后 Token 立即失效。
 - 认证同时支持会话 Cookie 与 `X-API-Key` 请求头。
+- 客户端 IP 统一通过 `internal/clientip` 解析, 来源由设置项 `client_ip_source` 决定; 日志、会话、登录限流使用同一来源。`GET /api/settings/client-ip-sources` 返回当前请求中携带有效 IP 的 `REMOTE_ADDR` 与 `HTTP_*` 请求头。
 - 管理员角色为 `0`, 普通用户为 `1`。普通用户只能访问 `permissions` 表中授权的域名和子域名。
 - 解析记录实时调用平台 API, 不存本地表。任何记录写操作都必须校验记录名属于域名, 普通用户还必须校验在授权子域范围内。
 - 写操作通过 `store.AddLog` 记录日志。
@@ -99,6 +101,7 @@ docker compose -f docker-compose-dev.yml up -d --build
 - 数据请求使用 TanStack Query, 写操作后使相关 query key 失效。
 - 页面组件使用命名导出, 除仪表盘与登录页外按路由懒加载。
 - 布局为左侧固定侧边栏与右侧内容区, 移动端折叠为抽屉。
+- 系统设置使用顶部标签页分组, 基础设置与用户会话各自独立保存。
 - 权限控制同时依赖后端校验与前端根据角色隐藏入口。
 - 会计操作等共享文案放在 `web/src/lib` 下的常量中。
 

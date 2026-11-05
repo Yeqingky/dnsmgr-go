@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Yeqingky/dnsmgr-go/internal/auth"
 	"github.com/Yeqingky/dnsmgr-go/internal/dnsprovider"
 	"github.com/Yeqingky/dnsmgr-go/internal/store"
 )
@@ -170,7 +169,7 @@ func (s *Server) createRecord(w http.ResponseWriter, r *http.Request, user store
 		return
 	}
 	s.store.AddLog(r.Context(), user, "record.create", domain.Name,
-		fmt.Sprintf("%s %s %s", record.Type, record.Name, record.Value), auth.ClientIP(r))
+		fmt.Sprintf("%s %s %s", record.Type, record.Name, record.Value), s.clientIP(r))
 	writeJSON(w, http.StatusCreated, record)
 }
 
@@ -228,7 +227,7 @@ func (s *Server) updateRecord(w http.ResponseWriter, r *http.Request, user store
 		return
 	}
 	s.store.AddLog(r.Context(), user, "record.update", domain.Name,
-		fmt.Sprintf("%s %s %s", record.Type, record.Name, record.Value), auth.ClientIP(r))
+		fmt.Sprintf("%s %s %s", record.Type, record.Name, record.Value), s.clientIP(r))
 	writeJSON(w, http.StatusOK, record)
 }
 
@@ -275,6 +274,6 @@ func (s *Server) deleteRecord(w http.ResponseWriter, r *http.Request, user store
 		return
 	}
 	s.store.AddLog(r.Context(), user, "record.delete", domain.Name,
-		fmt.Sprintf("%s %s %s", target.Type, target.Name, target.Value), auth.ClientIP(r))
+		fmt.Sprintf("%s %s %s", target.Type, target.Name, target.Value), s.clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

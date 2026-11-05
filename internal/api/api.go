@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Yeqingky/dnsmgr-go/internal/auth"
+	"github.com/Yeqingky/dnsmgr-go/internal/clientip"
 	"github.com/Yeqingky/dnsmgr-go/internal/dnsprovider"
 	"github.com/Yeqingky/dnsmgr-go/internal/settings"
 	"github.com/Yeqingky/dnsmgr-go/internal/store"
@@ -40,9 +41,10 @@ func New(st *store.Store, sets *settings.Settings, static http.Handler, setupTok
 		setupToken: setupToken,
 	}
 	s.sessions = &auth.Manager{
-		Store:  st,
-		TTL:    sets.SessionTTL,
-		Secure: func() bool { return sets.Bool(settings.SecureCookie) },
+		Store:    st,
+		TTL:      sets.SessionTTL,
+		Secure:   func() bool { return sets.Bool(settings.SecureCookie) },
+		ClientIP: s.clientIP,
 	}
 	s.handler = s.routes()
 	return s
@@ -101,6 +103,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /api/logs", s.authed(s.listLogs))
 
 	mux.HandleFunc("GET /api/settings", s.admin(s.getSettings))
+	mux.HandleFunc("GET /api/settings/client-ip-sources", s.admin(s.clientIPSources))
 	mux.HandleFunc("PUT /api/settings", s.admin(s.updateSettings))
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -136,6 +139,10 @@ func (s *Server) admin(handler authedHandler) http.HandlerFunc {
 
 func (s *Server) providerFor(account store.Account) (dnsprovider.Provider, error) {
 	return s.providers.New(account.Type, account.Config)
+}
+
+func (s *Server) clientIP(r *http.Request) string {
+	return clientip.Resolve(r, s.settings.Get(settings.ClientIPSource))
 }
 
 func requestLogger(next http.Handler) http.Handler {

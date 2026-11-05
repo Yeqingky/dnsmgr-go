@@ -96,6 +96,12 @@ export interface Settings {
   site_name: string
   session_ttl_days: string
   secure_cookie: string
+  client_ip_source: string
+}
+
+export interface ClientIPSource {
+  source: string
+  ip: string
 }
 
 export interface RemoteDomain {
@@ -233,6 +239,7 @@ export const api = {
   logs: (params: ListParams) => request<Page<LogEntry>>(`/logs${query(params)}`),
 
   settings: () => request<Settings>('/settings'),
+  clientIPSources: () => request<ClientIPSource[]>('/settings/client-ip-sources'),
   updateSettings: (body: Partial<Settings>) =>
     request<Settings>('/settings', { method: 'PUT', body: JSON.stringify(body) }),
 }

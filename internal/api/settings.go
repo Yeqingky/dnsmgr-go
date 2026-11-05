@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Yeqingky/dnsmgr-go/internal/auth"
+	"github.com/Yeqingky/dnsmgr-go/internal/clientip"
 	"github.com/Yeqingky/dnsmgr-go/internal/settings"
 	"github.com/Yeqingky/dnsmgr-go/internal/store"
 )
@@ -14,11 +14,16 @@ func (s *Server) getSettings(w http.ResponseWriter, r *http.Request, user store.
 	writeJSON(w, http.StatusOK, s.settings.All())
 }
 
+func (s *Server) clientIPSources(w http.ResponseWriter, r *http.Request, user store.User) {
+	writeJSON(w, http.StatusOK, clientip.Candidates(r))
+}
+
 func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request, user store.User) {
 	var request struct {
 		SiteName       *string `json:"site_name"`
 		SessionTTLDays *string `json:"session_ttl_days"`
 		SecureCookie   *string `json:"secure_cookie"`
+		ClientIPSource *string `json:"client_ip_source"`
 	}
 	if !decodeJSON(w, r, &request) {
 		return
@@ -49,6 +54,14 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request, user sto
 		}
 		updates[settings.SecureCookie] = value
 	}
+	if request.ClientIPSource != nil {
+		source := clientip.NormalizeSource(*request.ClientIPSource)
+		if !clientip.ValidSource(source) {
+			writeError(w, http.StatusBadRequest, "客户端 IP 获取方式不正确")
+			return
+		}
+		updates[settings.ClientIPSource] = source
+	}
 
 	for key, value := range updates {
 		if err := s.settings.Set(r.Context(), key, value); err != nil {
@@ -56,7 +69,7 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request, user sto
 			return
 		}
 	}
-	s.store.AddLog(r.Context(), user, "settings.update", "", strings.Join(keys(updates), ","), auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "settings.update", "", strings.Join(keys(updates), ","), s.clientIP(r))
 	writeJSON(w, http.StatusOK, s.settings.All())
 }
 

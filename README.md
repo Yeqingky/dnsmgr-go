@@ -8,6 +8,7 @@
 - DNS 平台账号管理, 已适配 Cloudflare、阿里云 DNS、阿里云 ESA、DNSPod、腾讯云 EdgeOne、华为云 DNS、百度云 DNS、火山引擎 DNS、京东云 DNS、青云 DNS、西部数码、宝塔域名、DNSLA、Spaceship、NameSilo、HE.net、AWS Route 53、PowerDNS、Technitium、dynv6、彩虹聚合 DNS、GoEdge。
 - 域名与解析记录管理, 记录直接读写平台 API, 不落本地库。
 - 操作日志与 API Key 接口。
+- 系统设置支持从请求头中选择客户端 IP 获取方式, 用于日志、会话与登录限流。
 - 站点名称、会话有效期、Secure Cookie 等配置存储在数据库, 在后台设置页修改。
 
 ## 技术栈

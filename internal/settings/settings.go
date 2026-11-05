@@ -14,6 +14,7 @@ const (
 	SiteName       = "site_name"
 	SessionTTLDays = "session_ttl_days"
 	SecureCookie   = "secure_cookie"
+	ClientIPSource = "client_ip_source"
 )
 
 // Defaults applied when a key is missing from the database.
@@ -21,6 +22,7 @@ var Defaults = map[string]string{
 	SiteName:       "DNSMgr",
 	SessionTTLDays: "30",
 	SecureCookie:   "false",
+	ClientIPSource: "REMOTE_ADDR",
 }
 
 // Settings is a cached view of the settings table.

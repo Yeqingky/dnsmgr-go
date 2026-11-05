@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Yeqingky/dnsmgr-go/internal/auth"
 	"github.com/Yeqingky/dnsmgr-go/internal/store"
 )
 
@@ -95,7 +94,7 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request, user store
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "domain.create", domain.Name, "", auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "domain.create", domain.Name, "", s.clientIP(r))
 
 	full, err := s.store.GetDomain(r.Context(), domain.ID)
 	if err != nil {
@@ -120,6 +119,6 @@ func (s *Server) deleteDomain(w http.ResponseWriter, r *http.Request, user store
 		storeError(w, err)
 		return
 	}
-	s.store.AddLog(r.Context(), user, "domain.delete", domain.Name, "", auth.ClientIP(r))
+	s.store.AddLog(r.Context(), user, "domain.delete", domain.Name, "", s.clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

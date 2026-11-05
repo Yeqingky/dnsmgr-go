@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Yeqingky/dnsmgr-go/internal/clientip"
 	"github.com/Yeqingky/dnsmgr-go/internal/store"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -17,9 +18,10 @@ const CookieName = "dnsmgr_session"
 
 // Manager creates and resolves login sessions.
 type Manager struct {
-	Store  *store.Store
-	TTL    func() time.Duration
-	Secure func() bool
+	Store    *store.Store
+	TTL      func() time.Duration
+	Secure   func() bool
+	ClientIP func(*http.Request) string
 }
 
 func HashPassword(password string) (string, error) {
@@ -54,7 +56,11 @@ func (m *Manager) Login(ctx context.Context, w http.ResponseWriter, r *http.Requ
 	ttl := m.TTL()
 	secure := m.Secure()
 	expires := time.Now().Add(ttl)
-	if err := m.Store.CreateSession(ctx, token, user.ID, ClientIP(r), r.UserAgent(), expires); err != nil {
+	ip := clientip.Resolve(r, clientip.RemoteAddrSource)
+	if m.ClientIP != nil {
+		ip = m.ClientIP(r)
+	}
+	if err := m.Store.CreateSession(ctx, token, user.ID, ip, r.UserAgent(), expires); err != nil {
 		return err
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -107,16 +113,4 @@ func (m *Manager) User(ctx context.Context, r *http.Request) (store.User, error)
 		return store.User{}, ErrUnauthorized
 	}
 	return user, nil
-}
-
-// ClientIP returns the request peer address without the port.
-func ClientIP(r *http.Request) string {
-	host := r.RemoteAddr
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
-		host = strings.TrimSpace(strings.Split(forwarded, ",")[0])
-	}
-	if index := strings.LastIndex(host, ":"); index > 0 {
-		host = host[:index]
-	}
-	return host
 }

@@ -167,18 +167,26 @@ func (b *baidu) request(ctx context.Context, method, path string, query url.Valu
 }
 
 func (b *baidu) ListDomains(ctx context.Context) ([]RemoteDomain, error) {
-	data, err := b.request(ctx, http.MethodGet, "/v1/dns/zone", nil, nil)
-	if err != nil {
-		return nil, err
-	}
 	domains := []RemoteDomain{}
-	for _, item := range asSlice(data["zones"]) {
-		row := asMap(item)
-		name := strings.TrimSuffix(asString(row["name"]), ".")
-		if name == "" {
-			continue
+	query := url.Values{"maxKeys": {"1000"}}
+	for {
+		data, err := b.request(ctx, http.MethodGet, "/v1/dns/zone", query, nil)
+		if err != nil {
+			return nil, err
 		}
-		domains = append(domains, RemoteDomain{ID: asString(row["id"]), Name: name})
+		for _, item := range asSlice(data["zones"]) {
+			row := asMap(item)
+			name := strings.TrimSuffix(asString(row["name"]), ".")
+			if name == "" {
+				continue
+			}
+			domains = append(domains, RemoteDomain{ID: asString(row["id"]), Name: name})
+		}
+		marker := asString(data["nextMarker"])
+		if data["isTruncated"] != true || marker == "" {
+			break
+		}
+		query.Set("marker", marker)
 	}
 	return domains, nil
 }
@@ -203,26 +211,34 @@ func baiduRelativeName(name, domainName string) string {
 }
 
 func (b *baidu) ListRecords(ctx context.Context, domain RemoteDomain) ([]Record, error) {
-	data, err := b.request(ctx, http.MethodGet, "/v1/dns/zone/"+domain.Name+"/record", nil, nil)
-	if err != nil {
-		return nil, err
-	}
 	records := []Record{}
-	for _, item := range asSlice(data["records"]) {
-		row := asMap(item)
-		var priority *int
-		if value := asInt(row["priority"]); value != 0 {
-			priority = &value
+	query := url.Values{"maxKeys": {"1000"}}
+	for {
+		data, err := b.request(ctx, http.MethodGet, "/v1/dns/zone/"+domain.Name+"/record", query, nil)
+		if err != nil {
+			return nil, err
 		}
-		records = append(records, Record{
-			ID:       asString(row["id"]),
-			Type:     asString(row["type"]),
-			Name:     baiduFullName(asString(row["rr"]), domain.Name),
-			Value:    asString(row["value"]),
-			TTL:      asInt(row["ttl"]),
-			Priority: priority,
-			Comment:  asString(row["description"]),
-		})
+		for _, item := range asSlice(data["records"]) {
+			row := asMap(item)
+			var priority *int
+			if value := asInt(row["priority"]); value != 0 {
+				priority = &value
+			}
+			records = append(records, Record{
+				ID:       asString(row["id"]),
+				Type:     asString(row["type"]),
+				Name:     baiduFullName(asString(row["rr"]), domain.Name),
+				Value:    asString(row["value"]),
+				TTL:      asInt(row["ttl"]),
+				Priority: priority,
+				Comment:  asString(row["description"]),
+			})
+		}
+		marker := asString(data["nextMarker"])
+		if data["isTruncated"] != true || marker == "" {
+			break
+		}
+		query.Set("marker", marker)
 	}
 	return records, nil
 }
@@ -277,7 +293,21 @@ func (b *baidu) CreateRecord(ctx context.Context, domain RemoteDomain, input Rec
 	if err != nil {
 		return Record{}, err
 	}
-	return baiduResult(asString(data["id"]), input), nil
+	record := baiduResult(asString(data["id"]), input)
+	if record.ID == "" {
+		if records, listErr := b.ListRecords(ctx, domain); listErr == nil {
+			name := strings.TrimSuffix(strings.TrimSpace(input.Name), ".")
+			recordType := strings.ToUpper(strings.TrimSpace(input.Type))
+			value := strings.TrimSpace(input.Value)
+			for _, item := range records {
+				if strings.EqualFold(item.Name, name) && item.Type == recordType && item.Value == value {
+					record.ID = item.ID
+					break
+				}
+			}
+		}
+	}
+	return record, nil
 }
 
 func (b *baidu) UpdateRecord(ctx context.Context, domain RemoteDomain, recordID string, input RecordInput) (Record, error) {

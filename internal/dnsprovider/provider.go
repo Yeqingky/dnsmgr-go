@@ -91,6 +91,7 @@ func NewRegistry() *Registry {
 	registry.register(dnslaMeta(), newDNSLA)
 	registry.register(spaceshipMeta(), newSpaceship)
 	registry.register(namesiloMeta(), newNamesilo)
+	registry.register(henetMeta(), newHENet)
 	return registry
 }
 

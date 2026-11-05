@@ -72,6 +72,7 @@ type Registry struct {
 func NewRegistry() *Registry {
 	registry := &Registry{factories: map[string]factory{}}
 	registry.register(cloudflareMeta(), newCloudflare)
+	registry.register(powerDNSMeta(), newPowerDNS)
 	return registry
 }
 

@@ -24,7 +24,7 @@ func powerdnsTestZone() map[string]any {
 			},
 			{
 				"name": "example.com.", "type": "MX", "ttl": 600,
-				"records": []map[string]any{{"content": "10 mail.example.com.", "disabled": false}},
+				"records":  []map[string]any{{"content": "10 mail.example.com.", "disabled": false}},
 				"comments": []map[string]any{{"content": "primary mail"}},
 			},
 		},

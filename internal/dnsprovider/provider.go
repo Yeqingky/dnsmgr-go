@@ -73,6 +73,7 @@ func NewRegistry() *Registry {
 	registry := &Registry{factories: map[string]factory{}}
 	registry.register(cloudflareMeta(), newCloudflare)
 	registry.register(powerDNSMeta(), newPowerDNS)
+	registry.register(technitiumMeta(), newTechnitium)
 	return registry
 }
 

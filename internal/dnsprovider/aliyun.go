@@ -278,7 +278,7 @@ func aliyunRecordParams(domain RemoteDomain, input RecordInput) url.Values {
 		"Line":       {"default"},
 		"TTL":        {strconv.Itoa(ttl)},
 	}
-	if input.Priority != nil {
+	if recordType == "MX" && input.Priority != nil {
 		params.Set("Priority", strconv.Itoa(*input.Priority))
 	}
 	return params
@@ -305,13 +305,28 @@ func (a *aliyun) CreateRecord(ctx context.Context, domain RemoteDomain, input Re
 	if err != nil {
 		return Record{}, err
 	}
-	return aliyunRecordResult(asString(data["RecordId"]), input), nil
+	recordID := asString(data["RecordId"])
+	if input.Comment != "" && recordID != "" {
+		if _, err := a.request(ctx, "UpdateDomainRecordRemark", url.Values{
+			"RecordId": {recordID},
+			"Remark":   {input.Comment},
+		}); err != nil {
+			return Record{}, err
+		}
+	}
+	return aliyunRecordResult(recordID, input), nil
 }
 
 func (a *aliyun) UpdateRecord(ctx context.Context, domain RemoteDomain, recordID string, input RecordInput) (Record, error) {
 	params := aliyunRecordParams(domain, input)
 	params.Set("RecordId", recordID)
 	if _, err := a.request(ctx, "UpdateDomainRecord", params); err != nil {
+		return Record{}, err
+	}
+	if _, err := a.request(ctx, "UpdateDomainRecordRemark", url.Values{
+		"RecordId": {recordID},
+		"Remark":   {input.Comment},
+	}); err != nil {
 		return Record{}, err
 	}
 	return aliyunRecordResult(recordID, input), nil

@@ -1,0 +1,9 @@
+.git
+.forgejo
+.github
+postgres_data
+web/node_modules
+internal/webui/dist
+bin
+*.log
+*.md

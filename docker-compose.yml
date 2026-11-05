@@ -1,0 +1,29 @@
+services:
+  dnsmgr:
+    image: ghcr.io/yeqingky/dnsmgr-go:latest
+    container_name: dnsmgr
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DNSMGR_DATABASE_URL: postgres://dnsmgr:dnsmgr@postgres:5432/dnsmgr?sslmode=disable
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+
+  postgres:
+    image: hub.ilatency.com/postgres:18-alpine
+    container_name: dnsmgr-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dnsmgr
+      POSTGRES_PASSWORD: dnsmgr
+      POSTGRES_DB: dnsmgr
+    volumes:
+      - ./postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dnsmgr -d dnsmgr"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
